@@ -102,7 +102,7 @@ cp -R build/Pasteboard.app /Applications/
 
 Depois ativa **Abrir automaticamente quando o Mac arranca** no menu da barra.
 
-Como a app é compilada localmente e assinada *ad-hoc*, na primeira abertura o macOS pode pedir confirmação (clique direito → Abrir).
+Como a app é compilada localmente, na primeira abertura o macOS pode pedir confirmação (clique direito → Abrir). O `build.sh` assina com o teu certificado "Apple Development" se existir (senão usa assinatura *ad-hoc*).
 
 ### Permissão de Acessibilidade (colar automático)
 
@@ -112,7 +112,7 @@ Para colar diretamente na app onde estavas, o Pasteboard simula `⌘V`, o que ex
 Sem a permissão tudo funciona na mesma, só que o item escolhido fica na área de transferência e tens de fazer tu `⌘V`.
 O atalho global **não** precisa de nenhuma permissão.
 
-> Como a assinatura é ad-hoc, o macOS pode voltar a pedir a permissão de Acessibilidade sempre que recompilares a app.
+> Com assinatura ad-hoc (sem certificado), o macOS pode voltar a pedir a permissão de Acessibilidade sempre que recompilares. Com o certificado "Apple Development" a permissão mantém-se.
 
 ## Estrutura do projeto
 

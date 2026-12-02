@@ -34,5 +34,11 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
-codesign --force --sign - "$APP" >/dev/null
+# A stable signing identity keeps the Accessibility permission across rebuilds; falls back to ad-hoc.
+IDENTITY="$(security find-identity -v -p codesigning | awk -F'"' '/Apple Development|Developer ID Application/ {print $2; exit}')"
+if [ -n "$IDENTITY" ]; then
+  codesign --force --sign "$IDENTITY" "$APP" >/dev/null && echo "Signed with: $IDENTITY"
+else
+  codesign --force --sign - "$APP" >/dev/null && echo "Signed ad-hoc"
+fi
 echo "Built: $PWD/$APP"

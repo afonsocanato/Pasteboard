@@ -45,6 +45,15 @@ final class PanelModel: ObservableObject {
     }
 }
 
+/// Invisible view that drags the window when pressed (header/footer only, so rows stay clickable).
+struct DragArea: NSViewRepresentable {
+    final class V: NSView {
+        override func mouseDown(with event: NSEvent) { window?.performDrag(with: event) }
+    }
+    func makeNSView(context: Context) -> NSView { V() }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+}
+
 struct PanelView: View {
     @ObservedObject var model: PanelModel
     @FocusState private var focused: Bool
@@ -64,6 +73,7 @@ struct PanelView: View {
                 .help("Limpar histórico")
             }
             .padding(.horizontal, 10).padding(.vertical, 8)
+            .background(DragArea())
 
             Divider()
 
@@ -105,6 +115,7 @@ struct PanelView: View {
             .foregroundStyle(.secondary)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
+            .background(DragArea())
         }
         .frame(width: 290, height: 320)
         .background(.regularMaterial)
@@ -119,6 +130,7 @@ struct RowView: View {
     let index: Int
     let selected: Bool
     let store: ClipStore
+    @State private var hovering = false
 
     var body: some View {
         HStack(spacing: 8) {
@@ -141,7 +153,11 @@ struct RowView: View {
         }
         .padding(.horizontal, 7)
         .padding(.vertical, 4)
-        .background(selected ? Color.accentColor.opacity(0.25) : .clear)
+        .background(selected || hovering ? Color.accentColor.opacity(hovering ? 0.35 : 0.25) : .clear)
+        .onHover { inside in
+            hovering = inside
+            if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() }
+        }
         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 

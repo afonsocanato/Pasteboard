@@ -15,7 +15,7 @@ final class FloatingPanel: NSPanel {
         isOpaque = false
         backgroundColor = .clear
         hasShadow = true
-        isMovableByWindowBackground = true
+        isMovableByWindowBackground = false   // dragging is done by DragArea in the header/footer
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
@@ -55,13 +55,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panel.onResign = { [weak self] in self?.hidePanel() }
 
         monitor.start()
-        if CommandLine.arguments.contains("--show") {   // used to take README screenshots
+        if CommandLine.arguments.contains("--show") {   // used to take README/portfolio screenshots
+            let args = CommandLine.arguments
+            if let v = args.first(where: { $0.hasPrefix("--apps=") }) {
+                monitor.scriptedApps = v.dropFirst(7).components(separatedBy: ",")
+            }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
                 guard let self else { return }
+                if args.contains("--dark") { NSApp.appearance = NSAppearance(named: .darkAqua) }
+                if args.contains("--light") { NSApp.appearance = NSAppearance(named: .aqua) }
                 self.showPanel()
+                if let q = args.first(where: { $0.hasPrefix("--query=") }) {
+                    self.model?.query = String(q.dropFirst(8))
+                }
                 self.panel.onResign = nil   // keep open while capturing
-                let f = self.panel.frame, h = NSScreen.screens.first?.frame.height ?? 0
-                FileHandle.standardError.write(Data("FRAME \(f.minX) \(h - f.maxY) \(f.width) \(f.height)\n".utf8))
+                if let s = NSScreen.screens.max(by: { $0.backingScaleFactor < $1.backingScaleFactor }) {
+                    let f = s.visibleFrame
+                    self.panel.setFrameOrigin(NSPoint(x: f.midX - 145, y: f.midY - 160))
+                }
+                FileHandle.standardError.write(Data("WINDOW \(self.panel.windowNumber)\n".utf8))
             }
         }
     }
@@ -125,7 +137,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         store.markUsed(item.id)
         monitor.write(item)
         // The panel is non-activating, so the previous app is still frontmost.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [weak self] in
             self?.monitor.simulatePaste()
         }
     }

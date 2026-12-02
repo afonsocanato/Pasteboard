@@ -22,6 +22,10 @@ final class PasteboardMonitor {
         "com.lastpass.LastPass", "com.dashlane.dashlanephonefinal", "com.apple.Passwords",
     ]
 
+    /// Screenshot mode only: app names handed out in order instead of the real frontmost app.
+    var scriptedApps: [String] = []
+    private var promptedThisLaunch = false
+
     init(store: ClipStore) { self.store = store }
 
     func start() {
@@ -40,7 +44,7 @@ final class PasteboardMonitor {
 
         let front = NSWorkspace.shared.frontmostApplication
         if let id = front?.bundleIdentifier, ignoredApps.contains(id) { return }
-        let app = front?.localizedName
+        let app = scriptedApps.isEmpty ? front?.localizedName : scriptedApps.removeFirst()
 
         if let s = pb.string(forType: .string), !s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             store.addText(s, app: app)
@@ -81,9 +85,10 @@ final class PasteboardMonitor {
 
     /// Sends ⌘V to the frontmost app. Needs Accessibility permission; asks once.
     func simulatePaste() {
-        let options = ["AXTrustedCheckOptionPrompt": !Prefs.askedAccessibility] as CFDictionary
+        // Without Accessibility permission the item is only copied; ask (once per launch) so the user can allow pasting.
+        let options = ["AXTrustedCheckOptionPrompt": !promptedThisLaunch] as CFDictionary
         let trusted = AXIsProcessTrustedWithOptions(options)
-        Prefs.askedAccessibility = true
+        promptedThisLaunch = true
         guard trusted else { return }
         let src = CGEventSource(stateID: .combinedSessionState)
         for down in [true, false] {
