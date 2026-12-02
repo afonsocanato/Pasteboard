@@ -149,6 +149,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let preset = Prefs.currentHotKey
 
         menu.addItem(item("Abrir histórico  (\(preset.label))", #selector(openPanel)))
+        if !PasteboardMonitor.canPaste {
+            menu.addItem(item("⚠︎ Permitir colar automático…", #selector(openAccessibility)))
+        }
         menu.addItem(.separator())
 
         menu.addItem(item("Limpar histórico", #selector(clearHistory)))
@@ -188,6 +191,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let i = NSMenuItem(title: title, action: nil, keyEquivalent: "")
         i.submenu = menu
         return i
+    }
+
+    @objc private func openAccessibility() {
+        let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
+        _ = AXIsProcessTrustedWithOptions(options)
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+            NSWorkspace.shared.open(url)
+        }
     }
 
     @objc private func openPanel() {

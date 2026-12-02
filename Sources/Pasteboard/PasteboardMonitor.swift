@@ -84,6 +84,8 @@ final class PasteboardMonitor {
     }
 
     /// Sends ⌘V to the frontmost app. Needs Accessibility permission; asks once.
+    static var canPaste: Bool { AXIsProcessTrusted() }
+
     func simulatePaste() {
         // Without Accessibility permission the item is only copied; ask (once per launch) so the user can allow pasting.
         let options = ["AXTrustedCheckOptionPrompt": !promptedThisLaunch] as CFDictionary
@@ -97,4 +99,5 @@ final class PasteboardMonitor {
             e?.post(tap: .cgSessionEventTap)
         }
     }
+
 }
